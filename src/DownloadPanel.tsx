@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { downloadOrderItem as fetchOrderItemDownload } from './orders'
+import { checkPromoCode, promoReasonText } from './promo'
 import { ornamentDesigns } from './data/designs'
 
 export const API = import.meta.env.DEV
@@ -38,7 +39,7 @@ type OrderItem = {
   label: string
 }
 
-export default function DownloadPanel({ name, selectedModel, showName, selectedFont, textSize, outerDecoration, innerDecoration, configParams, downloadUrl, stlValid, paid, paidSessionId, paramsKey, printedOrdered, order, hasOrderAccess, onDismissOrder, onReady, onAddToCart, generatedJobId, previewUrl }: {
+export default function DownloadPanel({ name, selectedModel, showName, selectedFont, textSize, outerDecoration, innerDecoration, configParams, downloadUrl, stlValid, paid, paidSessionId, paramsKey, printedOrdered, order, hasOrderAccess, onDismissOrder, onReady, onAddToCart, onPromoOrder, generatedJobId, previewUrl }: {
 
   name: string
   selectedModel: string
@@ -63,11 +64,20 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
   paramsKey?: string
   onReady?: (downloadUrl: string, previewUrl: string, jobId?: string) => void
   onAddToCart?: (product: 'stl' | 'printed') => void
+  onPromoOrder?: (orderId: string, key: string, promo: string) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [overlayShown, setOverlayShown] = useState(false)
   const [buying, setBuying] = useState(false)
   const [purchaseKind, setPurchaseKind] = useState<'stl' | 'printed'>('stl')
+  const [promoInput, setPromoInput] = useState('')
+  const [promoApplied, setPromoApplied] =
+    useState<{ code: string; remaining: number } | null>(null)
+  const [promoError, setPromoError] = useState('')
+  const [promoBusy, setPromoBusy] = useState(false)
+  // Hides the purchase options after a promo redemption so the same
+  // STL can't burn a second redemption.
+  const [redeemed, setRedeemed] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
@@ -84,6 +94,7 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
     setMessage('')
     setError('')
     setSuccess(false)
+    setRedeemed(false)
     return () => { active.current?.abort() }
   }, [name, selectedModel, showName, selectedFont, textSize,
       outerDecoration, innerDecoration, configParams])
@@ -177,19 +188,52 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
     }
   }
 
+  async function applyPromo() {
+    setPromoError('')
+    setPromoApplied(null)
+    const code = promoInput.trim()
+    if (!code) return
+    setPromoBusy(true)
+    try {
+      const result = await checkPromoCode(code)
+      if (result.valid) {
+        setPromoApplied({ code: code.toUpperCase(),
+                          remaining: result.remaining })
+      } else {
+        setPromoError(promoReasonText(result.reason))
+      }
+    } catch (err) {
+      setPromoError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setPromoBusy(false)
+    }
+  }
+
   async function buy(product: 'stl' | 'printed') {
     setBuying(true)
     setError('')
     try {
-      const { url } = await readResponse(await fetch(`${API}/api/checkout`, {
+      const data = await readResponse(await fetch(`${API}/api/checkout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           job_id: generatedJobId, product,
           // The explicit "Download STL" button is the acknowledgment.
           digital_ack: true,
+          promo_code: promoInput.trim(),
         }),
-      })) as { url: string }
+      })) as { url?: string; order_id?: string; access_token?: string;
+               promo?: string }
+      if (data.access_token && data.order_id && data.promo) {
+        // Promo redemption: no Stripe redirect — the order is already
+        // paid and its STL is staged for download.
+        setRedeemed(true)
+        onPromoOrder?.(data.order_id, data.access_token, data.promo)
+        setBuying(false)
+        return
+      }
+      const url = data.url
+      if (!url) throw new Error('Checkout failed — no payment URL.')
       // Stripe Checkout is a full-page redirect; React state does not
       // survive it, so stash the artifact for the return trip.
       sessionStorage.setItem('pendingPurchase', JSON.stringify({
@@ -212,7 +256,7 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
           {busy ? 'Generating…' : 'Generate STL'}
         </button>
       )}
-      {stlValid && !paid && (
+      {stlValid && !paid && !redeemed && (
         <>
           <p className="ready-note">Your ornament is ready</p>
           <div className="purchase-options" role="radiogroup"
@@ -241,13 +285,44 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
               <button type="button" className="buy-button"
                 onClick={() => buy('stl')}
                 disabled={busy || buying || !generatedJobId}>
-                {buying ? 'Redirecting…' : 'Buy Now – $3'}
+                {buying ? 'Redirecting…'
+                  : promoApplied ? 'Redeem Free' : 'Buy Now – $3'}
               </button>
               <button type="button" className="cart-button"
                 onClick={() => onAddToCart?.('stl')}
                 disabled={busy || buying || !generatedJobId}>
                 Add to Cart
               </button>
+              <label className="promo-label" htmlFor="promo-entry-input">
+                Have a promo code?
+              </label>
+              <div className="promo-entry">
+                <input id="promo-entry-input" type="text" value={promoInput}
+                  placeholder="Enter code"
+                  autoComplete="off"
+                  onChange={(e) => {
+                    setPromoInput(e.target.value)
+                    setPromoApplied(null)
+                    setPromoError('')
+                  }} />
+                <button type="button" className="cart-promo-apply"
+                  onClick={applyPromo}
+                  disabled={promoBusy || !promoInput.trim()}>
+                  {promoBusy ? '…' : 'Apply'}
+                </button>
+              </div>
+              {promoApplied && (
+                <p className="cart-promo-ok">
+                  ✓ {promoApplied.code} applied —{' '}
+                  {promoApplied.remaining} download
+                  {promoApplied.remaining === 1 ? '' : 's'} remaining
+                </p>
+              )}
+              {promoError && (
+                <p className="cart-promo-error" role="alert">
+                  {promoError}
+                </p>
+              )}
             </>
           ) : (
             <>

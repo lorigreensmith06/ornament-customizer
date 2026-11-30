@@ -966,7 +966,7 @@ export default function App() {
       setOrderAccess({ order_id: orderId, key })
       localStorage.setItem('lastOrder',
         JSON.stringify({ order_id: orderId, key, dismissed: false }))
-      recordOrder(orderId, key)
+      recordOrder(orderId, key, data.promo ?? undefined)
     } catch {
       localStorage.removeItem('lastOrder')
       setOrderAccess(null)
@@ -1071,12 +1071,14 @@ export default function App() {
     setCartOpen(true)
   }
 
-  async function checkoutCart(items: CartItem[], digitalAck: boolean) {
+  async function checkoutCart(items: CartItem[], digitalAck: boolean,
+                              promoCode = '') {
     const response = await fetch(`${API}/api/checkout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         digital_ack: digitalAck,
+        promo_code: promoCode,
         items: items.map((i) => ({
           job_id: i.jobId, product: i.product, quantity: i.quantity,
           params: i.params
@@ -1095,6 +1097,14 @@ export default function App() {
     if (!response.ok) {
       throw new Error(typeof data.detail === 'string'
         ? data.detail : 'Checkout failed.')
+    }
+    if (!data.url && data.access_token) {
+      // Promo redemption: the order is already paid — no Stripe
+      // redirect. Show the confirmation with its downloads inline.
+      setCart([])
+      setCartOpen(false)
+      loadOrder(data.order_id, data.access_token)
+      return
     }
     if (items.length === 1) {
       // Single-item carts reuse the legacy return path so an STL
@@ -1479,6 +1489,7 @@ export default function App() {
           onDismissOrder={dismissOrder}
           onReady={handleGenerated}
           onAddToCart={addToCart}
+          onPromoOrder={loadOrder}
           generatedJobId={generatedJobId}
           previewUrl={generatedPreview}
           />
