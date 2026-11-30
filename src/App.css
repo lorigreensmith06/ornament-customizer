@@ -410,6 +410,106 @@ body {
   text-align: right;
 }
 
+.cart-drawer .cart-total s {
+  color: #b3a284;
+  font-weight: 400;
+  margin-right: 0.25rem;
+}
+
+.cart-promo {
+  margin-top: 0.6rem;
+}
+
+.promo-label,
+.cart-promo label,
+.controls .promo-label {
+  display: block;
+  margin: 0.6rem 0 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #8a6d33;
+}
+
+.promo-entry {
+  margin-top: 0.15rem;
+}
+
+.cart-promo-row,
+.promo-entry {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+/* Heights are pinned on both controls — .controls input/button rules
+   (including the mobile min-height bump) would otherwise desync them. */
+.cart-drawer .cart-promo-row input,
+.controls .promo-entry input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2.5rem;
+  min-height: 0;
+  padding: 0 0.6rem;
+  border: 1px solid #d9c79f;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+
+/* The promo section stays secondary: the Apply button is compact and
+   understated — .controls button would otherwise force it full-width
+   and gold. */
+.cart-promo-apply,
+.controls .cart-promo-apply {
+  flex: 0 0 76px;
+  width: 76px;
+  min-width: 0;
+  min-height: 0;
+  height: 2.5rem;
+  margin-top: 0;
+  padding: 0;
+  border: 1px solid #c6a15b;
+  border-radius: 6px;
+  background: #fdf9f0;
+  color: #8a6d33;
+  font-weight: 600;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.cart-promo-apply:hover:not(:disabled),
+.controls .cart-promo-apply:hover:not(:disabled) {
+  background: #f3e8d0;
+}
+
+.cart-promo-apply:disabled,
+.controls .cart-promo-apply:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cart-promo-ok {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  color: #4a7c4a;
+}
+
+.cart-promo-error,
+.cart-promo-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+}
+
+.cart-promo-error {
+  color: #a02424;
+}
+
+.cart-promo-note {
+  color: #8a6d33;
+}
+
 .controls .buy-button,
 .cart-drawer .buy-button {
   display: block;
