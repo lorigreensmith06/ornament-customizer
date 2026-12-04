@@ -49,9 +49,11 @@ function OrderCard({ stored }: { stored: StoredOrder }) {
         {stored.at &&
           ` · ${new Date(stored.at).toLocaleDateString()}`}
         {order &&
-          ` — ${order.promo
-            ? 'Free'
-            : order.status === 'paid' ? 'Paid' : order.status}`}
+          ` — ${order.promo === 'creator-pass'
+            ? 'Creator Pass'
+            : order.promo
+              ? 'Free'
+              : order.status === 'paid' ? 'Paid' : order.status}`}
         {order?.email ? ` · ${order.email}` : ''}
       </p>
 
@@ -77,7 +79,9 @@ function OrderCard({ stored }: { stored: StoredOrder }) {
               </span>
               <span className="order-item-type">
                 {item.product === 'stl'
-                  ? 'Digital STL' : 'Printed Ornament'}
+                  ? 'Digital STL'
+                  : item.product === 'creator_pass'
+                    ? 'Creator Pass' : 'Printed Ornament'}
                 {item.quantity > 1 ? ` × ${item.quantity}` : ''}
               </span>
               {item.product === 'stl' ? (
@@ -88,6 +92,8 @@ function OrderCard({ stored }: { stored: StoredOrder }) {
                   {item.status === 'ready'
                     ? 'Download STL' : 'Preparing…'}
                 </button>
+              ) : item.product === 'creator_pass' ? (
+                <small className="order-item-note">Pass activated</small>
               ) : (
                 <small className="order-item-note">Order placed</small>
               )}

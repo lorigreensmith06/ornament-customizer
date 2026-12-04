@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { downloadOrderItem as fetchOrderItemDownload } from './orders'
 import { checkPromoCode, promoReasonText } from './promo'
+import { useSession } from './session'
+import { downloadWithPass, startPassCheckout } from './pass'
+import { trackEvent } from './analytics'
 import { ornamentDesigns } from './data/designs'
 
 export const API = import.meta.env.DEV
@@ -69,7 +72,11 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
   const [busy, setBusy] = useState(false)
   const [overlayShown, setOverlayShown] = useState(false)
   const [buying, setBuying] = useState(false)
-  const [purchaseKind, setPurchaseKind] = useState<'stl' | 'printed'>('stl')
+  const [purchaseKind, setPurchaseKind] =
+    useState<'stl' | 'printed' | 'pass'>('stl')
+  const session = useSession()
+  const passCredits = session?.pass.downloads_remaining ?? 0
+  const passActive = Boolean(session?.pass.active) && passCredits > 0
   const [promoInput, setPromoInput] = useState('')
   const [promoApplied, setPromoApplied] =
     useState<{ code: string; remaining: number } | null>(null)
@@ -248,6 +255,34 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
     }
   }
 
+  async function buyPass() {
+    setBuying(true)
+    setError('')
+    try {
+      await startPassCheckout(session?.email)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+      setBuying(false)
+    }
+  }
+
+  // Spend one pass credit: the backend mints a regular order whose
+  // confirmation + download reuse the standard order flow.
+  async function downloadViaPass() {
+    if (!generatedJobId || buying) return
+    setBuying(true)
+    setError('')
+    try {
+      const r = await downloadWithPass(generatedJobId)
+      setRedeemed(true)
+      onPromoOrder?.(r.order_id, r.access_token, 'creator-pass')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBuying(false)
+    }
+  }
+
   return (
     <div style={{ marginTop: '1rem' }}>
       {!stlValid && (
@@ -259,6 +294,14 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
       {stlValid && !paid && !redeemed && (
         <>
           <p className="ready-note">Your ornament is ready</p>
+          {passActive && !order && (
+            <button type="button" className="buy-button pass-download-btn"
+              onClick={downloadViaPass}
+              disabled={busy || buying || !generatedJobId}>
+              {buying ? 'Preparing…'
+                : `Download with Creator Pass — ${passCredits} left`}
+            </button>
+          )}
           <div className="purchase-options" role="radiogroup"
             aria-label="Purchase options">
             <button type="button" role="radio"
@@ -268,6 +311,21 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
               <span className="purchase-option-title">Download STL — $3</span>
               <span className="purchase-option-desc">
                 Download the personalized 3D-printable file.
+              </span>
+            </button>
+            <button type="button" role="radio"
+              aria-checked={purchaseKind === 'pass'}
+              className={`purchase-option${purchaseKind === 'pass' ? ' selected' : ''}`}
+              onClick={() => {
+                setPurchaseKind('pass')
+                trackEvent('pass_option_selected')
+              }}>
+              <span className="purchase-option-title">
+                Creator Pass — $10
+              </span>
+              <span className="purchase-option-desc">
+                30 days · 30 STL downloads · every design. No
+                subscription.
               </span>
             </button>
             <button type="button" role="radio"
@@ -324,7 +382,7 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
                 </p>
               )}
             </>
-          ) : (
+          ) : purchaseKind === 'printed' ? (
             <>
               <button type="button" className="buy-button"
                 onClick={() => buy('printed')}
@@ -336,6 +394,18 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
                 disabled={busy || buying || !generatedJobId}>
                 Add to Cart
               </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="buy-button"
+                onClick={buyPass}
+                disabled={busy || buying}>
+                {buying ? 'Redirecting…' : 'Get the Creator Pass – $10'}
+              </button>
+              <small className="purchase-note">
+                One-time payment. No subscription, no renewals —
+                your pass works for every design.
+              </small>
             </>
           )}
         </>
@@ -356,6 +426,7 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
                 </span>
                 <span className="order-item-type">
                   {item.product === 'stl' ? 'Digital STL'
+                    : item.product === 'creator_pass' ? 'Creator Pass'
                     : 'Printed Ornament'}
                   {item.quantity > 1 ? ` × ${item.quantity}` : ''}
                 </span>
@@ -367,6 +438,8 @@ export default function DownloadPanel({ name, selectedModel, showName, selectedF
                     {item.status === 'ready'
                       ? 'Download STL' : 'Preparing…'}
                   </button>
+                ) : item.product === 'creator_pass' ? (
+                  <small className="order-item-note">Pass activated</small>
                 ) : (
                   <small className="order-item-note">Order placed</small>
                 )}

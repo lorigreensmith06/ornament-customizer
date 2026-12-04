@@ -205,6 +205,27 @@ export default function HomePage() {
         </LazyView>
       </section>
 
+      <section className="collection-feature pass-feature">
+        <div className="collection-feature-text">
+          <p className="collection-kicker">Best value</p>
+          <h2 className="collection-title">30-Day Creator Pass — $10</h2>
+          <p className="collection-desc">
+            Create personalized ornaments for everyone on your list.
+            One payment unlocks up to 30 custom STL downloads over
+            30 days — across every design, including new releases.
+          </p>
+          <ul className="pass-benefits">
+            <li>One-time payment — no subscription</li>
+            <li>No automatic renewals, nothing to cancel</li>
+            <li>No password required</li>
+            <li>Digital STL downloads for your own 3D printer</li>
+          </ul>
+          <Link className="hero-cta" to="/pass">
+            Get the Creator Pass →
+          </Link>
+        </div>
+      </section>
+
       <section className="features" aria-label="How it works">
         {features.map((f) => (
           <div className="feature" key={f.title}>
