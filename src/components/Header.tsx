@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
+import { useSession } from '../session'
 
 function SnowflakeMark() {
   return (
@@ -30,6 +31,7 @@ export default function Header({ cartCount, onCartOpen }: {
   onCartOpen: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const session = useSession()
   const navLinks = (
     <>
       <NavLink to="/create" onClick={() => setMenuOpen(false)}>
@@ -40,6 +42,9 @@ export default function Header({ cartCount, onCartOpen }: {
       </NavLink>
       <NavLink to="/orders" onClick={() => setMenuOpen(false)}>
         My Orders
+      </NavLink>
+      <NavLink to="/pass" onClick={() => setMenuOpen(false)}>
+        {session ? 'My Pass' : 'Sign In'}
       </NavLink>
       <NavLink to="/about" onClick={() => setMenuOpen(false)}>
         About Us

@@ -24,6 +24,8 @@ import ExplorePage from './pages/ExplorePage'
 import AlphabetPage from './pages/AlphabetPage'
 import HomePage from './pages/HomePage'
 import OrdersPage from './pages/OrdersPage'
+import PassPage from './pages/PassPage'
+import { refreshSession } from './session'
 import PrivacyPage from './pages/PrivacyPage'
 import ReturnsPage from './pages/ReturnsPage'
 import TermsPage from './pages/TermsPage'
@@ -1177,6 +1179,9 @@ export default function App() {
     const params = new URLSearchParams(window.location.search)
     const payment = params.get('payment')
     const sessionId = params.get('session_id')
+    // Pass purchases return to /pass — that page handles its own
+    // confirmation, so leave the params alone.
+    if (payment && window.location.pathname === '/pass') return
     if (!payment) {
       // Same-browser convenience: restore the last paid order's
       // downloads after a refresh.
@@ -1257,6 +1262,12 @@ export default function App() {
         )
       })
       .catch(() => {})
+  }, [])
+
+  // Restore/validate a stored Creator Pass session on load — drops
+  // locally-stored tokens the server has already revoked or expired.
+  useEffect(() => {
+    refreshSession()
   }, [])
 
   const showingGenerated = generatedGeom != null && viewGenerated
@@ -1623,6 +1634,7 @@ export default function App() {
         <Route path="/alphabet" element={
           <AlphabetPage onAddToCart={addAlphabetToCart} />} />
         <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/pass" element={<PassPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/returns" element={<Navigate to="/refunds" replace />} />
         <Route path="/refunds" element={<ReturnsPage />} />

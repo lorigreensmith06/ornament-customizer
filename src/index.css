@@ -1265,3 +1265,113 @@ body {
     justify-content: flex-end;
   }
 }
+
+/* ---------- Creator Pass page ---------- */
+
+.pass-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+  max-width: 60rem;
+}
+
+.pass-card {
+  max-width: 34rem;
+}
+
+.pass-grid .pass-card {
+  max-width: none;
+}
+
+.pass-card-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  color: var(--ink);
+}
+
+.pass-card-lead {
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
+.pass-benefits {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+  line-height: 1.8;
+}
+
+.pass-benefits li::marker {
+  color: var(--gold);
+}
+
+.pass-digital-note {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.pass-account-email {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.pass-stats {
+  display: flex;
+  gap: 2rem;
+  margin: 0.5rem 0 1rem;
+  flex-wrap: wrap;
+}
+
+.pass-stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.pass-stat-value {
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pass-stat-date {
+  font-size: 1.05rem;
+  padding-top: 0.45rem;
+}
+
+.pass-stat-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.pass-banner {
+  display: block;
+  margin: 0 0 1.25rem;
+  max-width: 42rem;
+}
+
+.pass-notice {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .pass-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Homepage pass promo — same shell as collection-feature, one column. */
+.collection-feature.pass-feature {
+  grid-template-columns: 1fr;
+}
+
+.pass-feature .collection-desc {
+  max-width: 56ch;
+}
